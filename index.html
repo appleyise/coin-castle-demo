@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<!-- 웹 맛보기판 껍데기 (v0.38.1). Godot가 $GODOT_... 자리를 채운다. export_presets.cfg의 "Web Demo"가 쓴다 -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>코인캐슬 맛보기판</title>
+<meta property="og:title" content="코인캐슬 맛보기판">
+<meta property="og:description" content="코인을 주워 탑을 짓고 성을 지키는 게임. 설치 없이 월드 1을 해 볼 수 있어요.">
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body { background: #121417; color: #fff; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status { position: absolute; inset: 0; background: #121417; font: 16px/1.5 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; text-align: center; }
+#status-splash { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#status-bottom { position: absolute; left: 24px; right: 24px; bottom: 9%; }
+#status-progress { width: 70%; max-width: 320px; height: 12px; margin: 0 auto; border-radius: 6px; background: #3a3a3a; overflow: hidden; }
+#status-fill { width: 0; height: 100%; background: #ffd140; }
+#status-text { margin: 10px 0 0; color: #d8d2c4; white-space: pre-line; }
+</style>
+<script>
+// 화면 배율이 3배인 폰은 2배로만 그린다: 그릴 점이 절반 밑으로 줄고 글자는 여전히 선명하다 (웹은 앱보다 느리다)
+(() => {
+	const real = window.devicePixelRatio || 1;
+	if (real > 2) Object.defineProperty(window, 'devicePixelRatio', { get: () => 2, configurable: true });
+})();
+</script>
+<script>
+// 게임이 켜지면 Godot가 탭 제목을 project.godot 이름("가제"가 붙은 것)으로 바꾼다: 위 제목을 지킨다
+(() => {
+	const title = document.title;
+	Object.defineProperty(document, 'title', { get: () => title, set: () => {} });
+})();
+</script>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="status">
+	<img id="status-splash" src="index.png" alt="">
+	<div id="status-bottom">
+		<div id="status-progress"><div id="status-fill"></div></div>
+		<p id="status-text">불러오는 중… 처음엔 조금 걸려요</p>
+	</div>
+</div>
+<noscript>자바스크립트를 켜야 게임을 할 수 있어요.</noscript>
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6628676,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+(() => {
+	const status = document.getElementById('status');
+	const bar = document.getElementById('status-progress');
+	const fill = document.getElementById('status-fill');
+	const text = document.getElementById('status-text');
+	const fail = (err) => {
+		console.error(err);
+		bar.style.display = 'none';
+		text.textContent = '이 브라우저에서는 열리지 않아요.\n사파리나 크롬 최신 버전으로 열어 주세요.\n그래도 안 되면 인터넷을 확인하고 새로고침해 주세요.';
+	};
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length) {
+		fail(missing.join('\n'));
+		return;
+	}
+	engine.startGame({
+		onProgress: (current, total) => {
+			if (current > 0 && total > 0) {
+				fill.style.width = Math.min(100, current / total * 100) + '%';
+				if (current >= total) text.textContent = '거의 다 됐어요…';
+			}
+		},
+	}).then(() => status.remove(), fail);
+})();
+</script>
+</body>
+</html>
+
