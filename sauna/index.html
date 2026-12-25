@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>소문난 찜질방</title>
+<meta name="claude:search" content="찜질방을 키우는 합치기(머지) 퍼즐 게임 시험판. 가마와 매점에서 나온 계란, 음료, 간식을 둘씩 합쳐 손님 주문을 채우고, 받은 코인으로 낡은 목욕탕을 로비, 황토방, 소금방까지 고친다. 따뜻한 만화풍 그림.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta property="og:title" content="소문난 찜질방">
+<meta property="og:description" content="계란과 식혜를 합쳐 손님을 받고, 낡은 목욕탕을 찜질방으로 키우는 게임. 설치 없이 바로 해 볼 수 있어요.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#5c3326;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#canvas{display:block;outline:none}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#5c3326;color:#fff4dc;font:700 20px/1.4 system-ui,sans-serif;text-align:center;padding:24px}
+#load h1{margin:0;font-size:34px;color:#ffc53d}
+#bar{width:min(260px,70vw);height:18px;border:4px solid #2f1811;border-radius:12px;background:#fff4dc;overflow:hidden}
+#fill{height:100%;width:0;background:#c9683f}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="load"><h1>소문난 찜질방</h1><div id="bar"><div id="fill"></div></div><div id="msg">가마에 불 때는 중</div></div>
+<script src="index.js"></script>
+<script>
+{
+const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6174428,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+// 엔진 파일이 커서 압축해 두고 받은 뒤 푼다
+const raw = window.fetch.bind(window);
+window.fetch = async (u, o) => {
+  const url = typeof u === 'string' ? u : u.url;
+  if (!url.endsWith('index.wasm')) return raw(u, o);
+  if (!('DecompressionStream' in window)) return raw(url.replace('index.wasm', '../index.wasm'), o);  // 옛 아이폰: 위 폴더의 같은 엔진 파일
+  const r = await raw(url + '.gz', o);
+  if (!r.ok) throw new Error('엔진 파일을 받지 못했어요 (' + r.status + ')');
+  const [a, b] = r.body.tee();
+  const h = (await a.getReader().read()).value;
+  const zipped = h[0] === 0x1f && h[1] === 0x8b;
+  return new Response(zipped ? b.pipeThrough(new DecompressionStream('gzip')) : b, {headers: {'Content-Type': 'application/wasm'}});
+};
+const load = document.getElementById('load'), msg = document.getElementById('msg'), fill = document.getElementById('fill');
+const fail = e => { console.error(e); msg.textContent = '열지 못했어요: ' + (e && e.message || e); };
+const miss = Engine.getMissingFeatures({threads: false});
+if (miss.length) fail('이 브라우저에서는 안 돼요. ' + miss.join(', '));
+else new Engine(cfg).startGame({onProgress: (c, t) => { if (t > 0) fill.style.width = Math.min(100, c / t * 100) + '%'; }}).then(() => load.remove(), fail);
+}
+</script>
+</body>
+</html>
+
