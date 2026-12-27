@@ -25,8 +25,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#5c3326;touch-action:n
 const cfg = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7446908,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // 엔진 파일이 커서 압축해 두고 받은 뒤 푼다
 const raw = window.fetch.bind(window);
+// 브라우저가 옛 판을 기억하고 있어도 새 판이 있으면 그 판으로 연다 (BUILD_ID는 tools/web.sh가 넣음)
+const build = '261227093107';
+const newer = async () => {
+  try {
+    const m = (await (await raw('index.html', {cache: 'no-cache'})).text()).match(/const build = '(\w+)'/);
+    if (!m || m[1] === build || location.search === '?v=' + m[1]) return false;
+    location.replace(location.pathname + '?v=' + m[1]); return true;
+  } catch (e) { return false; }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) newer(); });
 window.fetch = async (u, o) => {
   const url = typeof u === 'string' ? u : u.url;
+  if (url.endsWith('index.pck')) return raw(url + '?b=' + build, o);
   if (!url.endsWith('index.wasm')) return raw(u, o);
   if (!('DecompressionStream' in window)) return raw(url.replace('index.wasm', '../index.wasm'), o);  // 옛 아이폰: 위 폴더의 같은 엔진 파일
   const r = await raw(url + '.gz', o);
@@ -40,7 +51,7 @@ const load = document.getElementById('load'), msg = document.getElementById('msg
 const fail = e => { console.error(e); msg.textContent = '열지 못했어요: ' + (e && e.message || e); };
 const miss = Engine.getMissingFeatures({threads: false});
 if (miss.length) fail('이 브라우저에서는 안 돼요. ' + miss.join(', '));
-else new Engine(cfg).startGame({onProgress: (c, t) => { if (t > 0) fill.style.width = Math.min(100, c / t * 100) + '%'; }}).then(() => load.remove(), fail);
+else newer().then(moved => { if (!moved) new Engine(cfg).startGame({onProgress: (c, t) => { if (t > 0) fill.style.width = Math.min(100, c / t * 100) + '%'; }}).then(() => load.remove(), fail); });
 }
 </script>
 </body>
